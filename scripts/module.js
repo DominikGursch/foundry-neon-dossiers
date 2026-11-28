@@ -2,7 +2,7 @@ import { ID, DEFAULT_MAP, DEFAULT_CATEGORIES, categoriesData, markerCode, imageP
 import { MODES, MAX_DISTRICT_POINTS, atlasData, findRoute, roadAccess, withinDistrict } from "./atlas.js";
 import { MAP_PRESETS, starterPlaces, presetAtlas } from "./city.js";
 import { currentAtlas, synchronizeScene, migrateCommunityMap, imageDimensions } from "./scene.js";
-import { sceneTransform, scenePoint, fitSceneView } from "./canvas.js";
+import { sceneTransform, scenePoint, fitSceneView, focusSceneView } from "./canvas.js";
 import { inspectNetwork } from "./network.js";
 import { RoadDraft } from "./road-draft.js";
 import { migratePlaceNumbers, createNumberedPlace, updateNumberedPlace } from "./numbering.js";
@@ -499,7 +499,16 @@ export class DossierBoard extends Application {
     }
     const restoreViewport = () => {
       if (!mapScroll.isConnected) return;
-      if (this.viewport && !this.resetViewport) {
+      if (this.focusTarget) {
+        const bounds = mapScroll.getBoundingClientRect();
+        const image = picture.getBoundingClientRect();
+        const left = leftSidebar.getBoundingClientRect(), right = sidebar.getBoundingClientRect();
+        const visibleLeft = Math.max(bounds.left, left.right), visibleRight = Math.min(bounds.right, right.left);
+        const centerX = visibleRight > visibleLeft ? (visibleLeft + visibleRight) / 2 : (bounds.left + bounds.right) / 2;
+        mapScroll.scrollLeft += image.left + this.focusTarget.x * image.width - centerX;
+        mapScroll.scrollTop += image.top + this.focusTarget.y * image.height - (bounds.top + bounds.bottom) / 2;
+        this.focusTarget = null;
+      } else if (this.viewport && !this.resetViewport) {
         mapScroll.scrollLeft = this.viewport.left;
         mapScroll.scrollTop = this.viewport.top;
       } else {
@@ -543,6 +552,14 @@ export class DossierBoard extends Application {
 
   centerMap() {
     this.zoom = 1; this.viewport = null; this.resetViewport = true; this.draw();
+  }
+
+  focusPlace(place) {
+    this.dossierClosed = true;
+    this.zoom = Math.max(this.zoom, 2.5);
+    this.focusTarget = { x: place.x, y: place.y };
+    this.resetViewport = true;
+    this.draw();
   }
 
   pickPoint(p) {
@@ -1414,7 +1431,8 @@ export class DossierBoard extends Application {
     if (district) panel.append(button(`${t("district")}: ${district.name}`, () => {
       this.district = district.id; this.selected = null; this.dossierClosed = false; this.draw();
     }));
-    panel.append(button(t("useAsStart"), () => { this.origin = place; this.draw(); }));
+    panel.append(button(t("focusPlace"), () => this.focusPlace(place)),
+      button(t("useAsStart"), () => { this.origin = place; this.draw(); }));
     if (!game.user.isGM) return;
     const record = collectionPlace(place.id);
     const entry = record?.journal ?? game.journal.get(place.id);
@@ -1809,6 +1827,16 @@ export class SceneDossierBoard extends DossierBoard {
   changeZoom(delta) {
     const scale = canvas.stage.scale.x;
     canvas.animatePan({ scale: scale * (1 + delta) }).catch(report);
+  }
+
+  async focusPlace(place) {
+    this.dossierClosed = true;
+    this.draw();
+    const layout = this.root.querySelector(".nd-layout").getBoundingClientRect();
+    const left = this.root.querySelector(".nd-places-sidebar").getBoundingClientRect();
+    const right = this.root.querySelector(".nd-route-sidebar").getBoundingClientRect();
+    await canvas.animatePan(focusSceneView(canvas.dimensions, canvas.app.view.getBoundingClientRect(),
+      layout, left, right, place, canvas.stage.scale.x));
   }
 
   centerMap() {

@@ -72,7 +72,7 @@
     "bike": "Bike", "car": "Auto", "av": "AV",
     "eta": "ca.", "walkingTransfer": "Fußweg zum / vom Fahrzeug",
     "pickStart": "Start auf Karte setzen", "pickStartHelp": "Auf den Kartenhintergrund klicken, um den Startpunkt zu setzen.",
-    "clearRoute": "Route löschen", "useAsStart": "Von hier starten",
+    "clearRoute": "Route löschen", "useAsStart": "Von hier starten", "focusPlace": "Auf Karte anzeigen",
     "routeEstimate": "Straßenroute · Reisezeit ca.",
     "flightEstimate": "Direktdistanz · Flugzeit ca.",
     "noRoads": "CITYNET: Keine Wegdaten für diese Fortbewegung verfügbar.",

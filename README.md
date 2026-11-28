@@ -7,7 +7,7 @@ authorized map image in Foundry's module settings.
 
 **Neon Dossiers is unofficial content provided under the Homebrew Content Policy of R. Talsorian Games and is not approved or endorsed by RTG. This content references materials that are the property of R. Talsorian Games and its licensees.**
 
-## City navigation: v0.5.4
+## City navigation: v0.5.5
 
 Browse a map you provide, search places, filter
 GM-defined categories and open dossiers from markers or the place list. GMs can create,
@@ -59,7 +59,8 @@ for images you supply.
 
 **Target: Foundry VTT v12 only.** The user reports testing v0.5.1 in Foundry
 VTT 12.343 with Cyberpunk RED Core 0.92.4; subsequent releases increased the
-street-network and district boundary limits and improved error messages.
+street-network and district boundary limits, improved error messages and added
+the local dossier focus control.
 Other Foundry generations remain
 outside the declared compatibility range. The module is system-independent
 and does not require a particular game system.
@@ -103,6 +104,8 @@ activate the map; it does not force a scene switch.
 As GM, create a dossier with **GM TOOLS > Add place** and click **Share with
 all players** when ready. Each player opens
 their dossier cards independently; selection and routes are not broadcast.
+The dossier's **Show on map** button closes its card and focuses the local map
+view on that place; it does not change other players' views.
 
 ## Test directly from GitHub
 
@@ -149,7 +152,7 @@ Opening the HTML via `file://` is not supported.
 
 To publish a Foundry-installable release, keep `package.json`, `module.json`
 version and the manifest/download URLs aligned, then push the matching tag
-(e.g. `v0.5.4`). The **Publish module release** workflow checks the version,
+(e.g. `v0.5.5`). The **Publish module release** workflow checks the version,
 runs tests, builds the ZIP and attaches the ZIP and `module.json` to that tag's
 release. CI artifacts alone do not make the manifest's release URL live.
 
@@ -415,7 +418,7 @@ npm run build
 npm run build:preview
 ```
 
-The builder creates `dist/neon-dossiers-0.5.4.zip` with `module.json` at the
+The builder creates `dist/neon-dossiers-0.5.5.zip` with `module.json` at the
 archive root and a standalone `dist/module.json`. Only runtime files and
 licensing/provenance notices, including `docs/ASSET_SOURCES.md`, are installed;
 tests, tools and other development docs

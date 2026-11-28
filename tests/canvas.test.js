@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sceneTransform, scenePoint, fitSceneView } from "../scripts/canvas.js";
+import { sceneTransform, scenePoint, fitSceneView, focusSceneView } from "../scripts/canvas.js";
 
 test("scene overlay and map picks agree across pan, zoom, padding and renderer offsets", () => {
   const dimensions = { sceneX: 120, sceneY: 80, sceneWidth: 2500, sceneHeight: 2400 };
@@ -20,6 +20,22 @@ test("scene overlay and map picks agree across pan, zoom, padding and renderer o
     assert.ok(Math.abs(result.y - source.y) < 1e-12);
   }
   assert.throws(() => scenePoint({ a: 0, b: 0, c: 0, d: 0, tx: 0, ty: 0 }, dimensions, renderer, 0, 0), /Invalid canvas/);
+});
+
+test("focus centers the requested location between the sidebars without zooming out", () => {
+  const renderer = { left: 20, top: 40, width: 1200, height: 800 };
+  const layout = { left: 100, right: 1100, top: 120, bottom: 740 };
+  const left = { right: 300 }, right = { left: 950 };
+  const dimensions = { sceneX: 100, sceneY: 80, sceneWidth: 2500, sceneHeight: 1800 };
+  for (const point of [{ x: 0, y: 0 }, { x: .23, y: .83 }, { x: 1, y: 1 }]) {
+    const result = focusSceneView(dimensions, renderer, layout, left, right, point, 0.1);
+    assert.ok(Math.abs(renderer.left + renderer.width / 2 +
+      (dimensions.sceneX + point.x * dimensions.sceneWidth - result.x) * result.scale - 625) < 1e-8);
+    assert.ok(Math.abs(renderer.top + renderer.height / 2 +
+      (dimensions.sceneY + point.y * dimensions.sceneHeight - result.y) * result.scale - 430) < 1e-8);
+    assert.equal(focusSceneView(dimensions, renderer, layout, left, right, point, 3).scale, 3);
+  }
+  assert.throws(() => focusSceneView(dimensions, renderer, layout, left, right, { x: 2, y: 0 }, 1), /Invalid map focus/);
 });
 
 test("fit uses the map area between sidebands and the full image without distortion", () => {

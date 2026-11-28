@@ -72,7 +72,7 @@
     "bike": "Bike", "car": "Car", "av": "AV",
     "eta": "approx.", "walkingTransfer": "Walk to / from vehicle",
     "pickStart": "Set start on map", "pickStartHelp": "Click the map background to set your starting position.",
-    "clearRoute": "Clear route", "useAsStart": "Start from here",
+    "clearRoute": "Clear route", "useAsStart": "Start from here", "focusPlace": "Show on map",
     "routeEstimate": "Street route · Approximate travel time",
     "flightEstimate": "Direct distance · Approximate flight time",
     "noRoads": "CITYNET: No path data available for this travel mode.",

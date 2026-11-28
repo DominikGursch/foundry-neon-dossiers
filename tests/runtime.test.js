@@ -813,6 +813,12 @@ test("scene HUD auto-mounts, follows the canvas, handles picks and drops revoked
   );
   canvas.app.view.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 800 });
   assert.equal(board.root.find(node => node.textContent === en.edit), null);
+  await findButton(board.root, en.focusPlace).fire("click");
+  assert.equal(board.dossierClosed, true, "the drawer closes so it cannot hide the focused marker");
+  assert.equal(board.selected, b.id);
+  assert.equal(pans.at(-1).scale, 1.44);
+  assert.ok(Math.abs(500 + (100 + end.x * 1000 - pans.at(-1).x) * pans.at(-1).scale - 500) < 1e-8);
+  assert.ok(Math.abs(400 + (80 + end.y * 800 - pans.at(-1).y) * pans.at(-1).scale - 400) < 1e-8);
   const origin = board.root.find(node => node.tag === "select" && node.attributes["aria-label"] === en.start);
   origin.value = a.id;
   await origin.fire("change");
@@ -862,6 +868,27 @@ test("scene HUD auto-mounts, follows the canvas, handles picks and drops revoked
   hooks.get("canvasTearDown")();
   assert.equal(ticks.size, 0);
   delete globalThis.canvas;
+});
+
+test("standalone dossier focus zooms and scrolls the map while retaining the selected place", async () => {
+  game.user = { id: "player", isGM: false };
+  const board = newBoard();
+  const entry = game.journal.contents.find(item => item.getFlag(ID, "place") && item.ownership.default >= 2);
+  assert.ok(entry);
+  const place = entry.getFlag(ID, "place");
+  board.selected = entry.id;
+  board.draw();
+  await findButton(board.root, en.focusPlace).fire("click");
+  assert.equal(board.zoom, 2.5);
+  assert.equal(board.dossierClosed, true);
+  assert.equal(board.selected, entry.id);
+  const picture = board.mapElement.children[0];
+  picture.getBoundingClientRect = () => ({ left: 0, top: 0, right: 2500, bottom: 2000, width: 2500, height: 2000 });
+  await picture.fire("load");
+  assert.equal(board.mapScroll.scrollLeft, 2500 * place.x - 500);
+  assert.equal(board.mapScroll.scrollTop, 2000 * place.y - 400);
+  await board.close();
+  game.user = { id: "gm", isGM: true };
 });
 
 test("dossier canvas gestures pan without moving the draft and click places it", async () => {

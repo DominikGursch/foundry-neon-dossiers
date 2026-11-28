@@ -535,6 +535,63 @@ test("districts can be added and drawn on the map without structured-data editin
   settings.delete("atlases");
 });
 
+test("district save reports faction errors without discarding the draft", async () => {
+  game.user = { id: "gm", isGM: true };
+  settings.set("mapImage", DEFAULT_MAP);
+  settings.delete("atlases");
+  const board = newBoard();
+  board.draw();
+  await findButton(board.root, en.configureAtlas).fire("click");
+  await findButton(board.root, en.addDistrict).fire("click");
+  board.pickPoint({ x: 0.1, y: 0.1 });
+  board.pickPoint({ x: 0.2, y: 0.1 });
+  board.pickPoint({ x: 0.2, y: 0.2 });
+  await findButton(board.root, en.finishDistrictShape).fire("click");
+  const name = board.root.find(node => node.attributes["aria-label"] === en.title);
+  const gangs = board.root.find(node => node.attributes["aria-label"] === en.gangs);
+  name.value = "Downtown";
+  await name.fire("input");
+  gangs.value = "Eastern Tigers Triad; Skiv Family; Undertow; Chamber of Commerce; Continental Brands; Whitewater Security; DizCom";
+  await gangs.fire("input");
+  const originalConsole = console.error;
+  console.error = () => {};
+  try { await board.root.querySelector("form").fire("submit"); } finally { console.error = originalConsole; }
+  assert.ok(notifications.at(-1)[1].includes(en.invalidDistrictGangName));
+  assert.equal(settings.get("atlases"), undefined);
+  assert.equal(board.atlasDraft.districts.at(-1).name, "Downtown");
+  gangs.value = gangs.value.replaceAll(";", ",");
+  await gangs.fire("input");
+  await board.root.querySelector("form").fire("submit");
+  assert.equal(settings.get("atlases")[DEFAULT_MAP].districts.at(-1).gangs.length, 7);
+  await board.close();
+  settings.delete("atlases");
+});
+
+test("district editor inserts and saves the 200th corner", async () => {
+  game.user = { id: "gm", isGM: true };
+  settings.set("mapImage", DEFAULT_MAP);
+  settings.delete("atlases");
+  const board = newBoard();
+  board.draw();
+  await findButton(board.root, en.configureAtlas).fire("click");
+  await findButton(board.root, en.addDistrict).fire("click");
+  const district = board.atlasDraft.districts.at(-1);
+  district.polygon = Array.from({ length: 199 }, (_, i) => ({
+    x: .5 + .4 * Math.cos(i * 2 * Math.PI / 199), y: .5 + .4 * Math.sin(i * 2 * Math.PI / 199)
+  }));
+  board.districtDrawing = false;
+  board.draw();
+  const midpoint = board.root.find(node => node.className?.includes("nd-district-midpoint"));
+  assert.equal(midpoint.disabled, false);
+  await midpoint.fire("click");
+  assert.equal(district.polygon.length, 200);
+  assert.equal(board.root.find(node => node.className?.includes("nd-district-midpoint")).disabled, true);
+  await board.root.querySelector("form").fire("submit");
+  assert.equal(settings.get("atlases")[DEFAULT_MAP].districts.at(-1).polygon.length, 200);
+  await board.close();
+  settings.delete("atlases");
+});
+
 test("district corners drag live, insert/delete, undo/redo and cancel without changing saved geometry", async () => {
   game.user = { id: "gm", isGM: true };
   settings.delete("atlases");
@@ -584,9 +641,11 @@ test("district corners drag live, insert/delete, undo/redo and cancel without ch
   assert.deepEqual(presetAtlas(COMMUNITY_MAP).districts[0].polygon, original);
   board.configuring = true; board.atlasDraft = { districts: [district] };
   board.districtEditing = district.id; board.districtDrawing = true;
-  district.polygon = Array.from({ length: 100 }, () => ({ x: .5, y: .5 }));
+  district.polygon = Array.from({ length: 199 }, () => ({ x: .5, y: .5 }));
   board.pickPoint({ x: .6, y: .6 });
-  assert.equal(district.polygon.length, 100);
+  assert.equal(district.polygon.length, 200);
+  board.pickPoint({ x: .7, y: .7 });
+  assert.equal(district.polygon.length, 200);
   assert.equal(notifications.at(-1)[1], en.districtPointLimit, "limit produces visible feedback");
   await board.close();
   assert.equal(documentEvents.has("pointerup"), false);

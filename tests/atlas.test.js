@@ -49,6 +49,27 @@ test("atlas round-trip, bounded schema and demo provenance", () => {
   }
 });
 
+test("district and faction validation identifies the field that needs correction", () => {
+  const district = DEFAULT_ATLAS.districts[0];
+  const validate = changes => atlasData({ ...DEFAULT_ATLAS, districts: [{ ...district, ...changes }] });
+  assert.throws(() => validate({ name: "" }), /invalidDistrictName/);
+  assert.throws(() => validate({ name: "x".repeat(101) }), /invalidDistrictName/);
+  assert.throws(() => validate({ name: "bad\u0001name" }), /invalidDistrictName/);
+  assert.throws(() => validate({ gangs: ["x".repeat(101)] }), /invalidDistrictGangName/);
+  assert.throws(() => validate({ gangs: ["bad\u0001name"] }), /invalidDistrictGangName/);
+  assert.throws(() => validate({ gangs: Array(51).fill("Faction") }), /invalidDistrictGangs/);
+  assert.deepEqual(validate({ name: " Downtown ", gangs: ["x".repeat(100)] }).districts[0].name, "Downtown");
+});
+
+test("district boundaries allow 200 points but reject 201", () => {
+  const district = DEFAULT_ATLAS.districts[0];
+  const polygon = Array.from({ length: 200 }, (_, i) => ({ x: i / 200, y: 0.5 }));
+  const input = { ...DEFAULT_ATLAS, districts: [{ ...district, polygon }] };
+  assert.equal(atlasData(input).districts[0].polygon.length, 200);
+  assert.throws(() => atlasData({ ...input, districts: [{ ...district, polygon: [...polygon, polygon[0]] }] }),
+    /District polygons need 3-200 points/);
+});
+
 test("street networks support 4000 nodes and retain the 8000 edge limit", () => {
   const nodes = Array.from({ length: 4000 }, (_, i) => ({ id: `n${i}`, x: i / 3999, y: 0.5 }));
   const edges = nodes.slice(1).map((node, i) => ({ from: nodes[i].id, to: node.id, modes: ["walk", "car"] }));

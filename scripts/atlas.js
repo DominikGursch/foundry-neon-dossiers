@@ -3,6 +3,7 @@ import { imagePath, noteText } from "./model.js";
 export const MODES = { walk: 5, bike: 35, car: 35, av: 100 };
 export const THREATS = ["low", "moderate", "high", "extreme"];
 export const ROAD_SNAP_KM = 0.02;
+export const MAX_DISTRICT_POINTS = 200;
 const identifier = value => typeof value === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(value);
 
 function point(value) {
@@ -13,9 +14,12 @@ function point(value) {
   return { x: value.x, y: value.y };
 }
 
-function title(value) {
-  const text = noteText(value);
-  if (!text || text.length > 100) throw new Error("A title of 1-100 characters is required");
+function title(value, errorCode) {
+  if (typeof value !== "string") throw new Error(errorCode);
+  const text = value.trim();
+  if (!text || text.length > 100 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/u.test(text)) {
+    throw new Error(errorCode);
+  }
   return text;
 }
 
@@ -57,13 +61,13 @@ export function atlasData(input) {
     if (!identifier(district.id) || districtIds.has(district.id)) throw new Error("District IDs must be unique");
     districtIds.add(district.id);
     if (!THREATS.includes(district.threat)) throw new Error("Invalid threat level");
-    if (!Array.isArray(district.gangs) || district.gangs.length > 50) throw new Error("Invalid gangs");
-    if (!Array.isArray(district.polygon) || district.polygon.length < 3 || district.polygon.length > 100) {
-      throw new Error("District polygons need 3-100 points");
+    if (!Array.isArray(district.gangs) || district.gangs.length > 50) throw new Error("invalidDistrictGangs");
+    if (!Array.isArray(district.polygon) || district.polygon.length < 3 || district.polygon.length > MAX_DISTRICT_POINTS) {
+      throw new Error(`District polygons need 3-${MAX_DISTRICT_POINTS} points`);
     }
     return {
-      id: district.id, name: title(district.name), threat: district.threat,
-      description: noteText(district.description), gangs: district.gangs.map(title),
+      id: district.id, name: title(district.name, "invalidDistrictName"), threat: district.threat,
+      description: noteText(district.description), gangs: district.gangs.map(gang => title(gang, "invalidDistrictGangName")),
       polygon: district.polygon.map(point)
     };
   });

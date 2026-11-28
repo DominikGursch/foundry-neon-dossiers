@@ -1,5 +1,5 @@
 import { ID, DEFAULT_MAP, DEFAULT_CATEGORIES, categoriesData, markerCode, imagePath, placeData, noteText, readablePlaces, filterPlaces, placesOnMap, mapFamily } from "./model.js";
-import { MODES, atlasData, findRoute, roadAccess, withinDistrict } from "./atlas.js";
+import { MODES, MAX_DISTRICT_POINTS, atlasData, findRoute, roadAccess, withinDistrict } from "./atlas.js";
 import { MAP_PRESETS, starterPlaces, presetAtlas } from "./city.js";
 import { currentAtlas, synchronizeScene, migrateCommunityMap, imageDimensions } from "./scene.js";
 import { sceneTransform, scenePoint, fitSceneView } from "./canvas.js";
@@ -552,7 +552,7 @@ export class DossierBoard extends Application {
       this.draw();
     } else if (game.user.isGM && this.configuring && this.districtDrawing) {
       const district = this.atlasDraft.districts.find(item => item.id === this.districtEditing);
-      if (district && district.polygon.length >= 100) ui.notifications.warn(t("districtPointLimit"));
+      if (district && district.polygon.length >= MAX_DISTRICT_POINTS) ui.notifications.warn(t("districtPointLimit"));
       else if (district) {
         this.changeDistrictPolygon(district, [...district.polygon, p]);
       }
@@ -1287,7 +1287,7 @@ export class DossierBoard extends Application {
           const midpoint = element("button", { type: "button", class: "nd-road-node nd-district-midpoint",
             "aria-label": t("insertDistrictPoint"), title: t("insertDistrictPoint") });
           midpoint.style.left = `${(a.x + b.x) * 50}%`; midpoint.style.top = `${(a.y + b.y) * 50}%`;
-          midpoint.disabled = district.polygon.length >= 100;
+          midpoint.disabled = district.polygon.length >= MAX_DISTRICT_POINTS;
           midpoint.addEventListener("click", () => {
             this.districtPoint = index + 1;
             const polygon = [...district.polygon];

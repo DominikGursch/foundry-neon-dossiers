@@ -7,7 +7,7 @@ authorized map image in Foundry's module settings.
 
 **Neon Dossiers is unofficial content provided under the Homebrew Content Policy of R. Talsorian Games and is not approved or endorsed by RTG. This content references materials that are the property of R. Talsorian Games and its licensees.**
 
-## City navigation: v0.5.3
+## City navigation: v0.5.4
 
 Browse a map you provide, search places, filter
 GM-defined categories and open dossiers from markers or the place list. GMs can create,
@@ -58,8 +58,9 @@ restored for the selected image. You are responsible for rights and attribution
 for images you supply.
 
 **Target: Foundry VTT v12 only.** The user reports testing v0.5.1 in Foundry
-VTT 12.343 with Cyberpunk RED Core 0.92.4; v0.5.3 increases the street-network
-node limit since that test. Other Foundry generations remain
+VTT 12.343 with Cyberpunk RED Core 0.92.4; subsequent releases increased the
+street-network and district boundary limits and improved error messages.
+Other Foundry generations remain
 outside the declared compatibility range. The module is system-independent
 and does not require a particular game system.
 
@@ -148,7 +149,7 @@ Opening the HTML via `file://` is not supported.
 
 To publish a Foundry-installable release, keep `package.json`, `module.json`
 version and the manifest/download URLs aligned, then push the matching tag
-(e.g. `v0.5.3`). The **Publish module release** workflow checks the version,
+(e.g. `v0.5.4`). The **Publish module release** workflow checks the version,
 runs tests, builds the ZIP and attaches the ZIP and `module.json` to that tag's
 release. CI artifacts alone do not make the manifest's release URL live.
 
@@ -283,6 +284,9 @@ Existing saved street graphs are not automatically transferred between images.
 
 Use **Map and districts** as GM to edit dimensions and scale with form fields
 and to create, edit or remove districts and draw their boundaries on the map.
+Separate gang and faction names with commas. A district name and each faction
+name can contain up to 100 characters; a district can list up to 50 factions.
+Each district boundary can contain up to 200 points.
 District corners move live while dragging. Small midpoint handles insert corners;
 select a corner and press Delete or use **Delete corner** to remove it. Undo/redo
 and Ctrl/Cmd+Z (Shift to redo) restore shape edits. While drawing, click adds a
@@ -411,7 +415,7 @@ npm run build
 npm run build:preview
 ```
 
-The builder creates `dist/neon-dossiers-0.5.3.zip` with `module.json` at the
+The builder creates `dist/neon-dossiers-0.5.4.zip` with `module.json` at the
 archive root and a standalone `dist/module.json`. Only runtime files and
 licensing/provenance notices, including `docs/ASSET_SOURCES.md`, are installed;
 tests, tools and other development docs

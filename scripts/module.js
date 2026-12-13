@@ -1657,6 +1657,7 @@ export class SceneDossierBoard extends DossierBoard {
     this.tick = () => {
       if (performance.now() - (this.lastHudMeasure ?? 0) >= 150) this.updateHudBounds();
       this.updateSceneTransform();
+      this.fitInitialView();
     };
     this.networkKey = event => {
       if (this.configuring && this.districtEditing && game.user.isGM &&
@@ -1773,11 +1774,21 @@ export class SceneDossierBoard extends DossierBoard {
       document.addEventListener("keydown", this.networkKey, true);
     }
     this.draw();
-    if (this.needsInitialFit && this.mapElement) {
-      this.needsInitialFit = false;
-      this.centerMap();
-    }
+    this.fitInitialView();
     return this;
+  }
+
+  fitInitialView() {
+    if (!this.needsInitialFit || !this.mapElement || !this.root?.isConnected) return;
+    const layout = this.root.querySelector(".nd-layout").getBoundingClientRect();
+    const left = this.root.querySelector(".nd-places-sidebar").getBoundingClientRect();
+    const right = this.root.querySelector(".nd-route-sidebar").getBoundingClientRect();
+    const renderer = canvas.app.view.getBoundingClientRect();
+    if (Math.min(renderer.left + renderer.width, layout.right, right.left) <=
+        Math.max(renderer.left, layout.left, left.right) ||
+        Math.min(renderer.top + renderer.height, layout.bottom) <= Math.max(renderer.top, layout.top)) return;
+    this.needsInitialFit = false;
+    this.centerMap();
   }
 
   draw() {
@@ -1831,11 +1842,17 @@ export class SceneDossierBoard extends DossierBoard {
   updateHudBounds() {
     this.lastHudMeasure = performance.now();
     if (!document.querySelector("#interface")) return;
-    const rects = selectors => selectors.map(selector => document.querySelector(selector)?.getBoundingClientRect());
+    const rects = selectors => selectors.map(selector => {
+      const el = document.querySelector(selector);
+      if (!el) return null;
+      const style = getComputedStyle(el);
+      return style.display === "none" || style.visibility === "hidden" ? null : el.getBoundingClientRect();
+    });
+    const sidebarParts = rects(["#sidebar-tabs", "#sidebar-content"]);
     const bounds = hudBounds({ width: window.innerWidth, height: window.innerHeight }, {
       left: rects(["#controls"]),
-      right: rects(["#ui-right", "#sidebar", "#sidebar-tabs"]),
-      top: rects(["#navigation", "#scene-navigation"]),
+      right: sidebarParts.some(Boolean) ? sidebarParts : rects(["#ui-right", "#sidebar"]),
+      top: rects([document.querySelector("#scene-navigation") ? "#scene-navigation" : "#navigation"]),
       bottom: rects(["#hotbar", "#players"])
     });
     const key = Object.values(bounds).join(",");

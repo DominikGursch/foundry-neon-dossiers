@@ -64,9 +64,11 @@ export function hudBounds(viewport, controls) {
   const visible = rect => rect && rect.width > 0 && rect.height > 0 &&
     rect.right > 0 && rect.left < viewport.width && rect.bottom > 0 && rect.top < viewport.height;
   const edges = (rects, edge) => rects.filter(visible).map(rect => rect[edge]);
-  const left = edges(controls.left, "right");
+  const navigation = controls.top.filter(visible);
+  const tallNavigation = navigation.filter(rect => rect.bottom > viewport.height * 0.25);
+  const left = edges([...controls.left, ...tallNavigation], "right");
   const right = edges(controls.right, "left");
-  const top = edges(controls.top, "bottom");
+  const top = edges(navigation.filter(rect => !tallNavigation.includes(rect)), "bottom");
   const bottom = edges(controls.bottom, "top");
   return {
     left: Math.max(0, left.length ? Math.max(...left) + gap : 110),

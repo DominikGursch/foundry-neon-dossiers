@@ -67,6 +67,7 @@ globalThis.document = {
   removeEventListener: name => documentEvents.delete(name)
 };
 globalThis.window = { innerWidth: 1000, innerHeight: 800 };
+globalThis.getComputedStyle = node => node.computedStyle ?? { display: "block", visibility: "visible" };
 globalThis.Application = class {
   static get defaultOptions() { return {}; }
   render() { this.rendered = true; return this; }
@@ -814,6 +815,18 @@ test("scene HUD auto-mounts, follows the canvas, handles picks and drops revoked
   };
   hooks.get("canvasReady")();
   const board = await module.api.open({ placeId: b.id });
+  const layout = board.root.querySelector(".nd-layout");
+  const getLayoutRect = layout.getBoundingClientRect;
+  layout.getBoundingClientRect = () => ({ left: 0, right: 1000, top: 800, bottom: 800, width: 1000, height: 0 });
+  board.needsInitialFit = true;
+  board.fitInitialView();
+  assert.equal(pans.length, 1, "initial fit waits for a nonzero layout");
+  assert.equal(board.needsInitialFit, true);
+  layout.getBoundingClientRect = getLayoutRect;
+  board.fitInitialView();
+  assert.equal(pans.length, 2, "initial fit retries when layout becomes measurable");
+  assert.equal(board.needsInitialFit, false);
+  pans.pop();
   assert.deepEqual(["left", "right", "top", "bottom"].map(edge => board.host.style[edge]),
     ["88px", "328px", "58px", "68px"]);
   const drawer = board.root.find(node => node.className?.startsWith("nd-dossier-drawer"));
@@ -825,6 +838,19 @@ test("scene HUD auto-mounts, follows the canvas, handles picks and drops revoked
   interfaceElements.set("#scene-navigation", uiRect(90, 0, 300, 90));
   board.updateHudBounds();
   assert.equal(board.host.style.top, "98px", "expanded scene navigation stays accessible");
+  interfaceElements.set("#scene-navigation", uiRect(90, 0, 300, 700));
+  board.updateHudBounds();
+  assert.equal(board.host.style.top, "64px", "a tall scene list does not squash the HUD");
+  assert.equal(board.host.style.left, "398px", "the HUD stays beside the expanded scene list");
+  interfaceElements.set("#sidebar-tabs", uiRect(960, 0, 40, 800));
+  interfaceElements.set("#sidebar-content", {
+    ...uiRect(680, 0, 280, 800), computedStyle: { display: "none", visibility: "visible" }
+  });
+  board.updateHudBounds();
+  assert.equal(board.host.style.right, "48px", "hidden sidebar content does not reserve space");
+  interfaceElements.get("#sidebar-content").computedStyle.display = "block";
+  board.updateHudBounds();
+  assert.equal(board.host.style.right, "328px", "visible sidebar content reserves its actual width");
   assert.equal(pans.length, 1, "initial scene mount fits the map exactly once");
   board.draw();
   assert.equal(pans.length, 1, "normal redraws preserve the player's pan and zoom");

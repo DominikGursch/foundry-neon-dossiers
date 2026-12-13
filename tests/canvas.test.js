@@ -53,6 +53,10 @@ test("HUD bounds follow Foundry's visible controls as the sidebar changes", () =
     { left: 93, right: 58, top: 78, bottom: 128 });
   controls.top = [rect(100, 10, 500, 140)];
   assert.equal(hudBounds({ width: 2000, height: 1000 }, controls).top, 158);
+  controls.top = [rect(100, 10, 350, 740)];
+  assert.deepEqual(hudBounds({ width: 2000, height: 1000 }, controls),
+    { left: 458, right: 58, top: 64, bottom: 128 },
+    "a tall navigation list is kept alongside the HUD rather than crushing it vertically");
 });
 
 test("fit uses the map area between sidebands and the full image without distortion", () => {

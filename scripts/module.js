@@ -2,7 +2,7 @@ import { ID, DEFAULT_MAP, DEFAULT_CATEGORIES, categoriesData, markerCode, imageP
 import { MODES, MAX_DISTRICT_POINTS, atlasData, findRoute, roadAccess, withinDistrict } from "./atlas.js";
 import { MAP_PRESETS, starterPlaces, presetAtlas } from "./city.js";
 import { currentAtlas, synchronizeScene, migrateCommunityMap, imageDimensions } from "./scene.js";
-import { sceneTransform, scenePoint, fitSceneView, focusSceneView } from "./canvas.js";
+import { sceneTransform, scenePoint, fitSceneView, focusSceneView, hudBounds } from "./canvas.js";
 import { inspectNetwork } from "./network.js";
 import { RoadDraft } from "./road-draft.js";
 import { migratePlaceNumbers, createNumberedPlace, updateNumberedPlace } from "./numbering.js";
@@ -556,7 +556,7 @@ export class DossierBoard extends Application {
 
   focusPlace(place) {
     this.dossierClosed = true;
-    this.zoom = Math.max(this.zoom, 2.5);
+    this.zoom = 1;
     this.focusTarget = { x: place.x, y: place.y };
     this.resetViewport = true;
     this.draw();
@@ -1654,7 +1654,10 @@ export class SceneDossierBoard extends DossierBoard {
     super(...args);
     this.sceneMode = true;
     this.welcomeDismissed = true;
-    this.tick = () => this.updateSceneTransform();
+    this.tick = () => {
+      if (performance.now() - (this.lastHudMeasure ?? 0) >= 150) this.updateHudBounds();
+      this.updateSceneTransform();
+    };
     this.networkKey = event => {
       if (this.configuring && this.districtEditing && game.user.isGM &&
           !event.target?.matches?.("input,textarea,select,[contenteditable=true]")) {
@@ -1763,6 +1766,7 @@ export class SceneDossierBoard extends DossierBoard {
       this.root = element("div", { class: "nd-root" });
       this.host.append(this.root);
       document.body.append(this.host);
+      this.updateHudBounds();
       this.ticker = canvas.app.ticker;
       this.ticker.add(this.tick);
       document.addEventListener("pointerdown", this.pick, true);
@@ -1824,6 +1828,22 @@ export class SceneDossierBoard extends DossierBoard {
     this.zoomLabel.textContent = `${Math.round(Math.hypot(a, b) * 100)}%`;
   }
 
+  updateHudBounds() {
+    this.lastHudMeasure = performance.now();
+    if (!document.querySelector("#interface")) return;
+    const rects = selectors => selectors.map(selector => document.querySelector(selector)?.getBoundingClientRect());
+    const bounds = hudBounds({ width: window.innerWidth, height: window.innerHeight }, {
+      left: rects(["#controls"]),
+      right: rects(["#ui-right", "#sidebar", "#sidebar-tabs"]),
+      top: rects(["#navigation", "#scene-navigation"]),
+      bottom: rects(["#hotbar", "#players"])
+    });
+    const key = Object.values(bounds).join(",");
+    if (this.hudBoundsKey === key) return;
+    for (const [edge, value] of Object.entries(bounds)) this.host.style[edge] = `${value}px`;
+    this.hudBoundsKey = key;
+  }
+
   changeZoom(delta) {
     const scale = canvas.stage.scale.x;
     canvas.animatePan({ scale: scale * (1 + delta) }).catch(report);
@@ -1836,7 +1856,7 @@ export class SceneDossierBoard extends DossierBoard {
     const left = this.root.querySelector(".nd-places-sidebar").getBoundingClientRect();
     const right = this.root.querySelector(".nd-route-sidebar").getBoundingClientRect();
     await canvas.animatePan(focusSceneView(canvas.dimensions, canvas.app.view.getBoundingClientRect(),
-      layout, left, right, place, canvas.stage.scale.x));
+      layout, left, right, place));
   }
 
   centerMap() {

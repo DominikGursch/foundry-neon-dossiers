@@ -40,11 +40,12 @@ export function fitSceneView(dimensions, renderer, layout, leftBand, rightBand) 
   };
 }
 
-export function focusSceneView(dimensions, renderer, layout, leftBand, rightBand, point, currentScale) {
-  const fit = fitSceneView(dimensions, renderer, layout, leftBand, rightBand);
-  if (![point.x, point.y].every(value => Number.isFinite(value) && value >= 0 && value <= 1) ||
-      !Number.isFinite(currentScale) || currentScale <= 0) throw new Error("Invalid map focus");
-  const scale = Math.max(currentScale, fit.scale * 2.5);
+export function focusSceneView(dimensions, renderer, layout, leftBand, rightBand, point) {
+  fitSceneView(dimensions, renderer, layout, leftBand, rightBand);
+  if (![point.x, point.y].every(value => Number.isFinite(value) && value >= 0 && value <= 1)) {
+    throw new Error("Invalid map focus");
+  }
+  const scale = 1;
   const left = Math.max(renderer.left, layout.left, leftBand.right);
   const right = Math.min(renderer.left + renderer.width, layout.right, rightBand.left);
   const top = Math.max(renderer.top, layout.top);
@@ -55,5 +56,22 @@ export function focusSceneView(dimensions, renderer, layout, leftBand, rightBand
     y: (dimensions.sceneY ?? 0) + point.y * dimensions.sceneHeight -
       ((top + bottom) / 2 - (renderer.top + renderer.height / 2)) / scale,
     scale
+  };
+}
+
+export function hudBounds(viewport, controls) {
+  const gap = 8;
+  const visible = rect => rect && rect.width > 0 && rect.height > 0 &&
+    rect.right > 0 && rect.left < viewport.width && rect.bottom > 0 && rect.top < viewport.height;
+  const edges = (rects, edge) => rects.filter(visible).map(rect => rect[edge]);
+  const left = edges(controls.left, "right");
+  const right = edges(controls.right, "left");
+  const top = edges(controls.top, "bottom");
+  const bottom = edges(controls.bottom, "top");
+  return {
+    left: Math.max(0, left.length ? Math.max(...left) + gap : 110),
+    right: Math.max(0, right.length ? viewport.width - Math.min(...right) + gap : 320),
+    top: Math.max(0, top.length ? Math.max(...top) + gap : 64),
+    bottom: Math.max(0, bottom.length ? viewport.height - Math.min(...bottom) + gap : 50)
   };
 }

@@ -58,12 +58,15 @@ const registered = new Map();
 const notifications = [];
 const en = JSON.parse(await readFile(new URL("../lang/en.json", import.meta.url))).ND;
 const documentEvents = new Map();
+const interfaceElements = new Map();
 globalThis.document = {
   body: new Node("body"),
   createElement: tag => new Node(tag), createElementNS: (_namespace, tag) => new Node(tag),
+  querySelector: selector => interfaceElements.get(selector) ?? null,
   addEventListener: (name, action) => documentEvents.set(name, action),
   removeEventListener: name => documentEvents.delete(name)
 };
+globalThis.window = { innerWidth: 1000, innerHeight: 800 };
 globalThis.Application = class {
   static get defaultOptions() { return {}; }
   render() { this.rendered = true; return this; }
@@ -794,6 +797,14 @@ test("scene HUD auto-mounts, follows the canvas, handles picks and drops revoked
     flags: { [ID]: { place: end } } });
   game.user = { id: "player", isGM: false };
   const ticks = new Set(), pans = [];
+  const uiRect = (left, top, width, height) => ({
+    getBoundingClientRect: () => ({ left, top, width, height, right: left + width, bottom: top + height })
+  });
+  interfaceElements.set("#interface", new Node("div"));
+  interfaceElements.set("#ui-right", uiRect(680, 0, 320, 800));
+  interfaceElements.set("#controls", uiRect(0, 50, 80, 600));
+  interfaceElements.set("#scene-navigation", uiRect(90, 0, 300, 50));
+  interfaceElements.set("#hotbar", uiRect(300, 740, 400, 60));
   globalThis.canvas = {
     ready: true, scene: { getFlag: (_id, name) => name === "atlasScene", initial: { scale: 0.8 }, background: { src: DEFAULT_MAP } },
     dimensions: { sceneX: 100, sceneY: 80, sceneWidth: 1000, sceneHeight: 800 },
@@ -803,6 +814,17 @@ test("scene HUD auto-mounts, follows the canvas, handles picks and drops revoked
   };
   hooks.get("canvasReady")();
   const board = await module.api.open({ placeId: b.id });
+  assert.deepEqual(["left", "right", "top", "bottom"].map(edge => board.host.style[edge]),
+    ["88px", "328px", "58px", "68px"]);
+  const drawer = board.root.find(node => node.className?.startsWith("nd-dossier-drawer"));
+  interfaceElements.set("#ui-right", uiRect(960, 0, 40, 800));
+  board.updateHudBounds();
+  assert.equal(board.host.style.right, "48px", "collapsed sidebar gives the HUD more room");
+  assert.equal(board.root.find(node => node.className?.startsWith("nd-dossier-drawer")), drawer,
+    "resizing preserves open drawers and unsaved form state");
+  interfaceElements.set("#scene-navigation", uiRect(90, 0, 300, 90));
+  board.updateHudBounds();
+  assert.equal(board.host.style.top, "98px", "expanded scene navigation stays accessible");
   assert.equal(pans.length, 1, "initial scene mount fits the map exactly once");
   board.draw();
   assert.equal(pans.length, 1, "normal redraws preserve the player's pan and zoom");
@@ -833,10 +855,12 @@ test("scene HUD auto-mounts, follows the canvas, handles picks and drops revoked
   );
   canvas.app.view.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 800 });
   assert.equal(board.root.find(node => node.textContent === en.edit), null);
+  canvas.stage.scale.x = 2;
   await findButton(board.root, en.focusPlace).fire("click");
   assert.equal(board.dossierClosed, true, "the drawer closes so it cannot hide the focused marker");
   assert.equal(board.selected, b.id);
-  assert.equal(pans.at(-1).scale, 1.44);
+  assert.equal(pans.at(-1).scale, 1);
+  canvas.stage.scale.x = 0.5;
   assert.ok(Math.abs(500 + (100 + end.x * 1000 - pans.at(-1).x) * pans.at(-1).scale - 500) < 1e-8);
   assert.ok(Math.abs(400 + (80 + end.y * 800 - pans.at(-1).y) * pans.at(-1).scale - 400) < 1e-8);
   const origin = board.root.find(node => node.tag === "select" && node.attributes["aria-label"] === en.start);
@@ -888,6 +912,7 @@ test("scene HUD auto-mounts, follows the canvas, handles picks and drops revoked
   hooks.get("canvasTearDown")();
   assert.equal(ticks.size, 0);
   delete globalThis.canvas;
+  interfaceElements.clear();
 });
 
 test("standalone dossier focus zooms and scrolls the map while retaining the selected place", async () => {
@@ -897,16 +922,17 @@ test("standalone dossier focus zooms and scrolls the map while retaining the sel
   assert.ok(entry);
   const place = entry.getFlag(ID, "place");
   board.selected = entry.id;
+  board.zoom = 3;
   board.draw();
   await findButton(board.root, en.focusPlace).fire("click");
-  assert.equal(board.zoom, 2.5);
+  assert.equal(board.zoom, 1);
   assert.equal(board.dossierClosed, true);
   assert.equal(board.selected, entry.id);
   const picture = board.mapElement.children[0];
-  picture.getBoundingClientRect = () => ({ left: 0, top: 0, right: 2500, bottom: 2000, width: 2500, height: 2000 });
+  picture.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1000, bottom: 800, width: 1000, height: 800 });
   await picture.fire("load");
-  assert.equal(board.mapScroll.scrollLeft, 2500 * place.x - 500);
-  assert.equal(board.mapScroll.scrollTop, 2000 * place.y - 400);
+  assert.equal(board.mapScroll.scrollLeft, 1000 * place.x - 500);
+  assert.equal(board.mapScroll.scrollTop, 800 * place.y - 400);
   await board.close();
   game.user = { id: "gm", isGM: true };
 });

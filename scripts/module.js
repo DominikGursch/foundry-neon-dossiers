@@ -1937,11 +1937,18 @@ Hooks.once("init", () => {
 });
 
 Hooks.on("getSceneControlButtons", controls => {
-  const notes = controls.find(control => control.name === "notes");
-  if (notes) notes.tools.push({
-    name: ID, title: "ND.open", icon: "fas fa-map-marked-alt", button: true, visible: true,
-    onClick: () => game.modules.get(ID).api.open().catch(report)
-  });
+  const open = () => game.modules.get(ID).api.open().catch(report);
+  if (Array.isArray(controls)) {
+    const notes = controls.find(control => control.name === "notes");
+    if (notes) notes.tools.push({
+      name: ID, title: "ND.open", icon: "fas fa-map-marked-alt", button: true, visible: true, onClick: open
+    });
+  } else if (controls.notes?.tools) {
+    controls.notes.tools[ID] = {
+      name: ID, title: "ND.open", icon: "fas fa-map-marked-alt", button: true, visible: true,
+      order: Object.keys(controls.notes.tools).length, onChange: open
+    };
+  }
 });
 
 for (const hook of ["createJournalEntry", "updateJournalEntry", "deleteJournalEntry", "updateUser"]) {

@@ -7,7 +7,7 @@ authorized map image in Foundry's module settings.
 
 **Neon Dossiers is unofficial content provided under the Homebrew Content Policy of R. Talsorian Games and is not approved or endorsed by RTG. This content references materials that are the property of R. Talsorian Games and its licensees.**
 
-## City navigation: v0.5.5
+## City navigation: v0.5.6
 
 Browse a map you provide, search places, filter
 GM-defined categories and open dossiers from markers or the place list. GMs can create,
@@ -57,13 +57,13 @@ on new maps. Coordinates, districts and roads must be recreated or explicitly
 restored for the selected image. You are responsible for rights and attribution
 for images you supply.
 
-**Target: Foundry VTT v12 only.** The user reports testing v0.5.1 in Foundry
-VTT 12.343 with Cyberpunk RED Core 0.92.4; subsequent releases increased the
-street-network and district boundary limits, improved error messages and added
-the local dossier focus control.
-Other Foundry generations remain
-outside the declared compatibility range. The module is system-independent
-and does not require a particular game system.
+**Target: Foundry VTT v12 and v13.** The user reports testing v0.5.1 in Foundry
+VTT 12.343 with Cyberpunk RED Core 0.92.4; subsequent releases added features
+and adapted the scene controls to the v13 API. Foundry v13 and Cyberpunk RED
+Core 0.93.1 have **not yet been tested in a live Foundry world**, so v13 is
+not marked as verified. Back up your world before upgrading Foundry or its game
+system, and test the map, journals, sharing and player access in a copy first.
+The module is system-independent and does not require a particular game system.
 
 ## Install
 
@@ -152,7 +152,7 @@ Opening the HTML via `file://` is not supported.
 
 To publish a Foundry-installable release, keep `package.json`, `module.json`
 version and the manifest/download URLs aligned, then push the matching tag
-(e.g. `v0.5.5`). The **Publish module release** workflow checks the version,
+(e.g. `v0.5.6`). The **Publish module release** workflow checks the version,
 runs tests, builds the ZIP and attaches the ZIP and `module.json` to that tag's
 release. CI artifacts alone do not make the manifest's release URL live.
 
@@ -418,14 +418,14 @@ npm run build
 npm run build:preview
 ```
 
-The builder creates `dist/neon-dossiers-0.5.5.zip` with `module.json` at the
+The builder creates `dist/neon-dossiers-0.5.6.zip` with `module.json` at the
 archive root and a standalone `dist/module.json`. Only runtime files and
 licensing/provenance notices, including `docs/ASSET_SOURCES.md`, are installed;
 tests, tools and other development docs
 and Git metadata are excluded. `dist/preview` is a separate static site and is
 never installed as part of the Foundry module.
 
-For future releases, check in a real v12 world:
+For future releases, check in real Foundry worlds for each supported generation:
 open both settings menu and toolbar; add/edit/delete; select a local image;
 resize the board; check keyboard focus; connect a non-GM; share/revoke a
 dossier while it is open on that client; confirm private notes never appear

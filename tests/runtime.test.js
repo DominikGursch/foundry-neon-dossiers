@@ -289,6 +289,26 @@ test("v12 lifecycle, GM CRUD, sharing and player revocation with mocked DOM/core
   const controls = [{ name: "notes", tools: [] }];
   hooks.get("getSceneControlButtons")(controls);
   assert.equal(typeof controls[0].tools[0].onClick, "function");
+  const v13Controls = { notes: { tools: { existing: { name: "existing" } } } };
+  hooks.get("getSceneControlButtons")(v13Controls);
+  const v13Button = v13Controls.notes.tools[ID];
+  assert.equal(v13Button.name, ID);
+  assert.equal(v13Button.order, 1);
+  assert.equal(v13Button.button, true);
+  assert.equal(v13Button.visible, true);
+  assert.equal(typeof v13Button.onChange, "function");
+  const originalOpen = module.api.open;
+  let openCount = 0;
+  const originalModule = game.modules.get(ID);
+  game.modules.set(ID, { api: { open: async () => { openCount++; } } });
+  try {
+    v13Button.onChange();
+    controls[0].tools[0].onClick();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(openCount, 2, "both v12 and v13 control buttons open the module");
+  } finally { game.modules.set(ID, originalModule); }
+  assert.equal(module.api.open, originalOpen);
+  assert.doesNotThrow(() => hooks.get("getSceneControlButtons")({}));
   assert.equal(typeof module.api.open, "function");
 
   const gm = newBoard();

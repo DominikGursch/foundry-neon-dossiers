@@ -2,7 +2,7 @@ import { ID, DEFAULT_MAP, DEFAULT_CATEGORIES, categoriesData, markerCode, imageP
 import { MODES, MAX_DISTRICT_POINTS, atlasData, findRoute, roadAccess, withinDistrict } from "./atlas.js";
 import { MAP_PRESETS, starterPlaces, presetAtlas } from "./city.js";
 import { currentAtlas, synchronizeScene, migrateCommunityMap, imageDimensions } from "./scene.js";
-import { sceneTransform, scenePoint, fitSceneView, focusSceneView, hudBounds } from "./canvas.js";
+import { sceneTransform, scenePoint, fitSceneView, focusSceneView, hudBounds, visibleNavigationBounds } from "./canvas.js";
 import { inspectNetwork } from "./network.js";
 import { RoadDraft } from "./road-draft.js";
 import { migratePlaceNumbers, createNumberedPlace, updateNumberedPlace } from "./numbering.js";
@@ -1849,10 +1849,12 @@ export class SceneDossierBoard extends DossierBoard {
       return style.display === "none" || style.visibility === "hidden" ? null : el.getBoundingClientRect();
     });
     const sidebarParts = rects(["#sidebar-tabs", "#sidebar-content"]);
-    const bounds = hudBounds({ width: window.innerWidth, height: window.innerHeight }, {
+    const navigation = document.querySelector("#scene-navigation") ?? document.querySelector("#navigation");
+    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    const bounds = hudBounds(viewport, {
       left: rects(["#controls"]),
       right: sidebarParts.some(Boolean) ? sidebarParts : rects(["#ui-right", "#sidebar"]),
-      top: rects([document.querySelector("#scene-navigation") ? "#scene-navigation" : "#navigation"]),
+      top: navigation ? [visibleNavigationBounds(navigation, viewport)] : [],
       bottom: rects(["#hotbar", "#players"])
     });
     const key = Object.values(bounds).join(",");

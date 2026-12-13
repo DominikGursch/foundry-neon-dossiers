@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sceneTransform, scenePoint, fitSceneView, focusSceneView, hudBounds } from "../scripts/canvas.js";
+import { sceneTransform, scenePoint, fitSceneView, focusSceneView, hudBounds, visibleNavigationBounds } from "../scripts/canvas.js";
 
 test("scene overlay and map picks agree across pan, zoom, padding and renderer offsets", () => {
   const dimensions = { sceneX: 120, sceneY: 80, sceneWidth: 2500, sceneHeight: 2400 };
@@ -57,6 +57,36 @@ test("HUD bounds follow Foundry's visible controls as the sidebar changes", () =
   assert.deepEqual(hudBounds({ width: 2000, height: 1000 }, controls),
     { left: 458, right: 58, top: 64, bottom: 128 },
     "a tall navigation list is kept alongside the HUD rather than crushing it vertically");
+});
+
+test("scene navigation uses visible controls, not oversized or clipped containers", () => {
+  const original = globalThis.getComputedStyle;
+  globalThis.getComputedStyle = node => node.style ?? {};
+  try {
+    const rect = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height });
+    const node = (bounds, parentElement = null, style = {}) => ({ parentElement, style, getBoundingClientRect: () => bounds });
+    const root = node(rect(100, 10, 225, 700));
+    const header = node(rect(100, 10, 225, 30), root);
+    const menu = node(rect(125, 50, 180, 30), root, { overflowY: "hidden" });
+    const first = node(rect(125, 50, 180, 30), menu);
+    const second = node(rect(125, 80, 180, 30), menu);
+    const hidden = node(rect(125, 400, 180, 30), root, { display: "none" });
+    const controls = [header, first, second, hidden];
+    root.querySelectorAll = () => controls;
+    const viewport = { width: 2000, height: 1000 };
+    const navigation = visibleNavigationBounds(root, viewport);
+    assert.deepEqual(navigation, rect(100, 10, 225, 70));
+    assert.deepEqual(hudBounds(viewport, { left: [rect(10, 50, 70, 400)], right: [], top: [navigation], bottom: [] }),
+      { left: 88, right: 320, top: 88, bottom: 50 });
+    menu.getBoundingClientRect = () => rect(125, 50, 180, 500);
+    second.getBoundingClientRect = () => rect(125, 400, 180, 30);
+    const expanded = visibleNavigationBounds(root, viewport);
+    assert.equal(hudBounds(viewport, { left: [rect(10, 50, 70, 400)], right: [], top: [expanded], bottom: [] }).left, 333);
+    root.style.display = "none";
+    assert.equal(visibleNavigationBounds(root, viewport), null);
+  } finally {
+    globalThis.getComputedStyle = original;
+  }
 });
 
 test("fit uses the map area between sidebands and the full image without distortion", () => {

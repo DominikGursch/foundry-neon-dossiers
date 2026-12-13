@@ -7,7 +7,7 @@ authorized map image in Foundry's module settings.
 
 **Neon Dossiers is unofficial content provided under the Homebrew Content Policy of R. Talsorian Games and is not approved or endorsed by RTG. This content references materials that are the property of R. Talsorian Games and its licensees.**
 
-## City navigation: v0.5.9
+## City navigation: v0.5.10
 
 Browse a map you provide, search places, filter
 GM-defined categories and open dossiers from markers or the place list. GMs can create,
@@ -60,8 +60,9 @@ for images you supply.
 **Target: Foundry VTT v12 and v13.** The user reports testing v0.5.1 in Foundry
 VTT 12.343 with Cyberpunk RED Core 0.92.4; subsequent releases added features
 and adapted the scene controls to the v13 API. The user reported a scene HUD
-layout failure with v0.5.8 on Foundry VTT 13.351. The fix has not yet been
-confirmed in a live Foundry world, so v13 is not currently marked as verified.
+layout failure with v0.5.8 on Foundry VTT 13.351. The user reports that v0.5.9
+improved the layout; the further navigation-spacing adjustment in v0.5.10 has
+not yet been confirmed in a live Foundry world, so v13 is not marked as verified.
 Back up your world before upgrading Foundry or its game system, and test changes
 in a copy first.
 The module is system-independent and does not require a particular game system.
@@ -153,7 +154,7 @@ Opening the HTML via `file://` is not supported.
 
 To publish a Foundry-installable release, keep `package.json`, `module.json`
 version and the manifest/download URLs aligned, then push the matching tag
-(e.g. `v0.5.9`). The **Publish module release** workflow checks the version,
+(e.g. `v0.5.10`). The **Publish module release** workflow checks the version,
 runs tests, builds the ZIP and attaches the ZIP and `module.json` to that tag's
 release. CI artifacts alone do not make the manifest's release URL live.
 
@@ -216,8 +217,9 @@ scene, sets the background, disables token vision and opens it **only for the GM
 Activate it through Foundry's scene navigation to bring players there.
 The HUD mounts on scene load and follows Foundry's pan/zoom transform. Its
 boundaries adapt to the Foundry controls, including the expanded or collapsed
-sidebar, leaving scene navigation accessible. A tall scene navigation list is
-kept to the side instead of squeezing the HUD vertically. **Show on map** closes the
+sidebar, leaving scene navigation accessible. The HUD uses the visible scene
+navigation controls rather than empty or clipped navigation space; a tall open
+list is kept to the side instead of squeezing the HUD vertically. **Show on map** closes the
 drawer, centers the selected place and sets the canvas zoom to 100%.
 Click a coded place or a district for its slide-out dossier alongside the left
 band. A short cyan-edged terminal reveal opens a readable card up to 420 px wide
@@ -423,7 +425,7 @@ npm run build
 npm run build:preview
 ```
 
-The builder creates `dist/neon-dossiers-0.5.9.zip` with `module.json` at the
+The builder creates `dist/neon-dossiers-0.5.10.zip` with `module.json` at the
 archive root and a standalone `dist/module.json`. Only runtime files and
 licensing/provenance notices, including `docs/ASSET_SOURCES.md`, are installed;
 tests, tools and other development docs

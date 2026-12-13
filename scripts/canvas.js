@@ -59,6 +59,39 @@ export function focusSceneView(dimensions, renderer, layout, leftBand, rightBand
   };
 }
 
+export function visibleNavigationBounds(navigation, viewport) {
+  const controls = [...navigation.querySelectorAll(".ui-control, .scene, button, a, input, select, [role='button'], [data-action]")];
+  if (!controls.length) controls.push(navigation);
+  const rects = [];
+  for (const control of controls) {
+    const rect = control.getBoundingClientRect();
+    let left = Math.max(0, rect.left), right = Math.min(viewport.width, rect.right);
+    let top = Math.max(0, rect.top), bottom = Math.min(viewport.height, rect.bottom);
+    for (let ancestor = control; ancestor; ancestor = ancestor.parentElement) {
+      const style = getComputedStyle(ancestor);
+      if (style.display === "none" || style.visibility === "hidden" || style.opacity === "0") {
+        right = left;
+        break;
+      }
+      if (ancestor === control) continue;
+      const clipX = ["hidden", "clip", "auto", "scroll"].includes(style.overflowX);
+      const clipY = ["hidden", "clip", "auto", "scroll"].includes(style.overflowY);
+      if (clipX || clipY) {
+        const clip = ancestor.getBoundingClientRect();
+        if (clipX) { left = Math.max(left, clip.left); right = Math.min(right, clip.right); }
+        if (clipY) { top = Math.max(top, clip.top); bottom = Math.min(bottom, clip.bottom); }
+      }
+    }
+    if (right > left && bottom > top) rects.push({ left, right, top, bottom });
+  }
+  if (!rects.length) return null;
+  const left = Math.min(...rects.map(rect => rect.left));
+  const right = Math.max(...rects.map(rect => rect.right));
+  const top = Math.min(...rects.map(rect => rect.top));
+  const bottom = Math.max(...rects.map(rect => rect.bottom));
+  return { left, right, top, bottom, width: right - left, height: bottom - top };
+}
+
 export function hudBounds(viewport, controls) {
   const gap = 8;
   const visible = rect => rect && rect.width > 0 && rect.height > 0 &&

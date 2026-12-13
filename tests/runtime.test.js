@@ -799,7 +799,8 @@ test("scene HUD auto-mounts, follows the canvas, handles picks and drops revoked
   game.user = { id: "player", isGM: false };
   const ticks = new Set(), pans = [];
   const uiRect = (left, top, width, height) => ({
-    getBoundingClientRect: () => ({ left, top, width, height, right: left + width, bottom: top + height })
+    getBoundingClientRect: () => ({ left, top, width, height, right: left + width, bottom: top + height }),
+    querySelectorAll: () => []
   });
   interfaceElements.set("#interface", new Node("div"));
   interfaceElements.set("#ui-right", uiRect(680, 0, 320, 800));
